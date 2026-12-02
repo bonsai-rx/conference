@@ -1,0 +1,240 @@
+#set document(title: "Developing with Harp", author: ("Gonçalo Lopes", "Bruno Cruz"))
+#set page(width: 960pt, height: 540pt, margin: 0pt)
+#set text(font: "Segoe UI", size: 16pt)
+#set par(leading: .45em)
+
+#let harp-blue = rgb("#029fe3")
+#let heading-blue = rgb("#07577e")
+#let pale-blue = rgb("#e5f4fa")
+#let navy = rgb("#0b2638")
+#let paper = rgb("#fdfdfd")
+#let terminal = rgb("#1e1e1e")
+
+#let at(x, y, body) = place(top + left, dx: x, dy: y, body)
+#let slide(body, dark: false) = context {
+  let foreground = if dark { navy } else { black }
+  at(0pt, 0pt, rect(width: 9pt, height: 540pt, fill: harp-blue, stroke: none))
+  at(63pt, 509pt, text(11pt, weight: "bold", fill: foreground)[bonsai conference 2026])
+  set text(fill: foreground)
+  body
+}
+#let heading(body) = at(63pt, 54pt, text(32pt, weight: "bold", body))
+#let panel(width, height, body, radius: 26pt) = block(
+  width: width, height: height, radius: radius, fill: pale-blue, inset: 16pt, body,
+)
+#let card(label, name, description) = panel(262pt, 230pt, [
+  #text(12pt, weight: "semibold", label)
+  #v(14pt)
+  #text(21pt, weight: "bold", name)
+  #v(14pt)
+  #description
+], radius: 35pt)
+#let label(body) = text(21pt, weight: "bold", fill: heading-blue, body)
+#let code-panel(width, size, language, snippet) = block(
+  width: width, fill: terminal, radius: 3pt, inset: 9pt,
+  {
+    set raw(theme: "typst-assets/harp-code.tmTheme")
+    text(size: size, raw(snippet, lang: language, block: true))
+  },
+)
+#let cli-word(word) = {
+  let color = if word == "dotnet" { heading-blue }
+    else if word in ("tool", "install", "generate", "interface", "documentation", "list", "update", "verify") { rgb("#703B86") }
+    else if word.ends-with(".yml") { rgb("#A14925") }
+    else { rgb("#1E624F") }
+  text(fill: color, word)
+}
+#let shell(snippet) = block[
+  #set text(font: "DejaVu Sans Mono", size: 15pt)
+  #snippet.split("\n").map(line => line.split(" ").map(cli-word).join([#h(.6em)])).join(linebreak())
+]
+#let artwork(name, width, height, alt) = image(
+  "typst-assets/" + name, width: width, height: height, fit: "contain", alt: alt,
+)
+#let workflow(width) = artwork(
+  "bonsai-workflow.svg", width, 45pt, "Bonsai workflow: Hobgoblin, AnalogData, AnalogInput0",
+)
+#let toolkit = artwork("toolkit-package.png", 238pt, 98pt, "Harp.Toolkit NuGet package")
+
+#let yaml-example = "device: Hobgoblin
+whoAmI: 123
+firmwareVersion: \"0.2\"
+hardwareTargets: \"1.0\"
+registers:
+  DigitalInputState:
+    address: 32
+    type: U8
+    access: Event
+    maskType: DigitalInputs
+    description: Reflects the state ..."
+
+#let csharp-example = "using Harp.Hobgoblin;
+
+using var device = await Device.CreateAsync(\"COM3\");
+var analog = await device.ReadAnalogDataAsync();"
+
+#let python-example = "from harp.serial import open_device
+from harp.device import hobgoblin
+
+with open_device(port=\"COM3\") as device:
+    device.read(hobgoblin.AnalogData).payload"
+
+#let dataset-example = "from harp.data import open_dataset
+from harp.device import hobgoblin
+
+reader = open_dataset(
+    \"./Hobgoblin.harp\",
+    hobgoblin
+)
+
+analog = reader.read(hobgoblin.AnalogData)
+print(analog.head())"
+
+#slide[
+  #at(63pt, 169pt, text(51pt, weight: "bold")[Developing with Harp])
+  #at(63pt, 249pt, text(22pt)[Gonçalo Lopes #linebreak() Bruno Cruz])
+]
+
+#pagebreak()
+#slide[
+  #heading[From conception to deployment]
+  #at(63pt, 145pt, card("DESIGN", "Hardware templates", [
+    Validated templates with protocol, synchronization and device contract ready to build on.
+  ]))
+  #at(349.5pt, 145pt, card("DESCRIBE, GENERATE & VERIFY", "Code generation", [
+    A single specification is used to deterministically generate software clients and to verify device behavior.
+  ]))
+  #at(636pt, 145pt, card("DEPLOY", "CI/CD", [
+    Releases and documentation in one place and up to date.
+  ]))
+]
+
+#pagebreak()
+// Keep every panel anchored so advancing the PDF reveals only the next output.
+#let schema-slide(stage) = slide[
+  #heading[One device specification to rule them all!]
+  #at(377pt, 177pt, block(width: 251pt)[
+    #align(center, text(22pt, weight: "bold")[device.yml])
+    #v(12pt)
+    #code-panel(251pt, 10pt, "yaml", yaml-example)
+  ])
+  #if stage >= 1 [
+    #at(348pt, 261pt, text(23pt, fill: heading-blue)[←])
+    #at(63pt, 123pt, panel(282pt, 361pt, [
+      #align(center, text(21pt, weight: "bold")[Device])
+      #text(14pt)[Bonsai]
+      #workflow(171pt)
+      #text(14pt, "C#")
+      #code-panel(250pt, 7.5pt, "cs", csharp-example)
+      #v(4pt)
+      #text(14pt)[Python]
+      #code-panel(250pt, 8.5pt, "python", python-example)
+    ]))
+  ]
+  #if stage >= 2 [
+    #at(628pt, 191pt, text(21pt, fill: heading-blue)[↗])
+    #at(647pt, 123pt, panel(251pt, 174pt, [
+      #align(center, text(21pt, weight: "bold")[Data])
+      #code-panel(219pt, 7.7pt, "python", dataset-example)
+    ]))
+  ]
+  #if stage >= 3 [
+    #at(628pt, 340pt, text(21pt, fill: heading-blue)[↘])
+    #at(647pt, 315pt, panel(251pt, 169pt, [
+      #align(center, text(21pt, weight: "bold")[Documentation])
+      #artwork("hobgoblin-docs.png", 219pt, 113pt, "Generated Hobgoblin register reference")
+    ]))
+  ]
+]
+
+#let schema-stages = if sys.inputs.at("builds", default: "true") == "false" { (3,) } else { range(4) }
+#for (index, stage) in schema-stages.enumerate() {
+  if index > 0 { pagebreak() }
+  schema-slide(stage)
+}
+
+#pagebreak()
+#slide[
+  #heading[#emph[Harp.Toolkit] automates the generation process]
+  #at(63pt, 157pt, label[1  Install])
+  #at(200pt, 124pt, toolkit)
+  #at(459pt, 162pt, shell("dotnet tool install harp.toolkit"))
+
+  #at(63pt, 282pt, label[2  Run])
+  #at(200pt, 267pt, shell("dotnet harp.toolkit generate interface csharp
+dotnet harp.toolkit generate interface python
+dotnet harp.toolkit generate documentation docfx device.yml"))
+
+  #at(63pt, 396pt, label[3  Use])
+  #at(200pt, 368pt, code-panel(331pt, 11pt, "python", python-example))
+  #at(573pt, 368pt, block(width: 201pt, height: 82pt, fill: rgb("#f7f7f7"), inset: 10pt)[
+    #align(center + horizon, workflow(181pt))
+  ])
+]
+
+#pagebreak()
+#slide(dark: true)[#heading[demo]]
+
+#pagebreak()
+#let command(name, detail: none) = block(width: 204pt)[
+  #align(center)[
+    #text(font: "DejaVu Sans Mono", size: 19pt, style: "italic", cli-word(name))
+    #if detail != none { v(4pt); text(13pt, detail) }
+  ]
+]
+#slide[
+  #heading[Harp.Toolkit as the entry-point for devtools]
+  #at(361pt, 238pt, toolkit)
+  #at(119pt, 206pt, command("list", detail: [List the Harp devices connected to this computer]))
+  #at(119pt, 375pt, command("generate", detail: [Generate interfaces and docs from #text(font: "DejaVu Sans Mono", cli-word("device.yml"))]))
+  #at(637pt, 206pt, command("update", detail: [Update a device to a newer firmware version]))
+  #at(637pt, 375pt, command("verify", detail: [Checks device conformance to the Harp specification]))
+]
+
+#pagebreak()
+#slide(dark: true)[#heading[demo]]
+
+#pagebreak()
+// The release flow links to the published outputs and the upstream Actions graph.
+#let release-row(destination, artifact, url, interface-metadata: false) = block(
+  width: 345pt, height: 53pt, fill: pale-blue, radius: 9pt,
+  inset: (x: 14pt, y: 7pt),
+)[
+  #link(url, text(13pt, weight: "bold", fill: heading-blue, destination))
+  #linebreak()
+  #text(14pt, artifact)
+  #if interface-metadata [
+    #linebreak()
+    #text(11pt, fill: heading-blue)[• Carries version metadata and interface SHA]
+  ]
+]
+#let release-node(width, title, body) = block(
+  width: width, height: 206pt, fill: pale-blue, radius: 12pt,
+  inset: 14pt,
+)[
+  #text(19pt, weight: "bold", fill: heading-blue, title)
+  #v(9pt)
+  #text(15pt, body)
+]
+#slide[
+  #heading[Unified, automated releases keep everything in sync]
+
+  #at(63pt, 160pt, release-node(176pt, [Hobgoblin v0.3.0], [
+    Create the v0.3.0 tag from one commit with firmware, #cli-word("device.yml") and docs
+  ]))
+  #at(247pt, 247pt, text(27pt, fill: heading-blue)[→])
+
+  #at(280pt, 160pt, release-node(211pt, [GitHub Actions], [
+    - Updates #cli-word("device.yml") version metadata and calculates interface SHA
+    - Builds Pico firmware, generates Bonsai and Python interfaces, and builds docs
+  ]))
+  #at(506pt, 247pt, text(27pt, fill: heading-blue)[→])
+
+  #at(551pt, 115pt, [
+    #release-row("FIRMWARE RELEASE", [#raw("Hobgoblin-fw0.3-harp2.0-hw1.0-ass0.uf2")], "https://github.com/harp-tech/device.hobgoblin/releases", interface-metadata: true)
+    #release-row("C#/BONSAI TO NUGET", [#raw("Harp.Hobgoblin") 0.3.0], "https://www.nuget.org/packages/Harp.Hobgoblin/", interface-metadata: true)
+    #release-row("PYTHON TO PYPI", [#raw("harp-hobgoblin") 0.3.0], "https://pypi.org/project/harp-hobgoblin/", interface-metadata: true)
+    #release-row("DOCS IN DOCFX", [Hobgoblin docs 0.3.0], "https://harp-tech.org/device.hobgoblin/")
+    #release-row("GITHUB RELEASE WITH ALL ARTIFACTS", [#raw("hobgoblin-0.3.0") · tag #raw("v0.3.0")], "https://github.com/harp-tech/device.hobgoblin/releases")
+  ])
+]
