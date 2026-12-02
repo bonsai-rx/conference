@@ -14,7 +14,7 @@
 #let slide(body, dark: false) = context {
   let foreground = if dark { navy } else { black }
   at(0pt, 0pt, rect(width: 9pt, height: 540pt, fill: harp-blue, stroke: none))
-  at(63pt, 509pt, text(11pt, weight: "bold", fill: foreground)[bonsai conference 2026])
+  at(63pt, 509pt, text(11pt, weight: "bold", fill: foreground)[Bonsai Conference 2026])
   set text(fill: foreground)
   body
 }
@@ -228,6 +228,10 @@ dotnet harp.toolkit generate documentation docfx device.yml"))
     - Updates #cli-word("device.yml") version metadata and calculates interface SHA
     - Builds Pico firmware, generates Bonsai and Python interfaces, and builds docs
   ]))
+  #at(280pt, 377pt, link(
+    "https://github.com/harp-tech/device.hobgoblin/actions/runs/43671735946",
+    text(14pt, weight: "bold", fill: heading-blue)[Open workflow run ↗],
+  ))
   #at(506pt, 247pt, text(27pt, fill: heading-blue)[→])
 
   #at(551pt, 115pt, [
@@ -237,4 +241,105 @@ dotnet harp.toolkit generate documentation docfx device.yml"))
     #release-row("DOCS IN DOCFX", [Hobgoblin docs 0.3.0], "https://harp-tech.org/device.hobgoblin/")
     #release-row("GITHUB RELEASE WITH ALL ARTIFACTS", [#raw("hobgoblin-0.3.0") · tag #raw("v0.3.0")], "https://github.com/harp-tech/device.hobgoblin/releases")
   ])
+]
+
+#pagebreak()
+#slide[
+  #heading[Harp Toolkit in the browser]
+  #at(63pt, 127pt, text(23pt)[A browser wrapper around #strong[Harp.Toolkit].])
+
+  #at(63pt, 194pt, panel(835pt, 177pt, [
+    #label[Major features]
+    #v(10pt)
+    - Run Harp.Toolkit in the browser with WebAssembly (WASM)
+    - Generate device interfaces from #raw("device.yml")
+    - Connect to devices via Web Serial and WebUSB
+    - Update firmware on supported devices
+  ], radius: 14pt))
+  #at(63pt, 385pt, link(
+    "https://harp-tech.org/harp.toolkit-web/",
+    text(21pt, weight: "bold", fill: heading-blue)[Open Harp Toolkit Web →],
+  ))
+]
+
+#let format-tree(title, tree, caption) = panel(395pt, 190pt, [
+  #label(title)
+  #v(8pt)
+  #block(width: 100%, inset: 9pt, radius: 5pt, fill: paper)[
+    #text(12pt, fill: heading-blue, raw(tree, block: true))
+  ]
+  #v(5pt)
+  #text(14pt, caption)
+], radius: 14pt)
+
+#pagebreak()
+#slide[
+  #heading[Improve the harp file format]
+  #at(63pt, 117pt, text(21pt)[Record into a folder. Pack it into one #raw(".harp") ZIP after recording.])
+  #at(63pt, 146pt, text(14pt, fill: heading-blue)[
+    Example queries · All data from 10–20 s · #raw("AnalogData") from 60–65 s
+  ])
+
+  #at(63pt, 171pt, format-tree([Today · Recording folder], "session.harp/
+├── device.yml
+├── Hobgoblin_32.bin
+└── Hobgoblin_37.bin", [
+    One binary file per register. The writer records here as it does today.
+  ]))
+  #at(467pt, 275pt, text(27pt, fill: heading-blue)[→])
+  #at(503pt, 171pt, format-tree([Draft · Packed recording], "session.harp  (ZIP)
+├── device.yml
+├── Hobgoblin_32.bin
+└── Hobgoblin_37.bin", [
+    Same files and bytes inside. The index travels in the ZIP central directory.
+  ]))
+
+  #at(63pt, 370pt, block(width: 395pt, height: 127pt, fill: pale-blue, radius: 9pt, inset: 11pt)[
+    #text(14pt, weight: "bold", fill: heading-blue)[S3 read benchmark]
+    #linebreak()
+    #text(11pt)[15 synthetic registers · sequential reads]
+    #v(6pt)
+    #table(
+      columns: (1fr, auto, auto),
+      inset: (x: 5pt, y: 2pt),
+      stroke: none,
+      align: (left, right, right),
+      ..([*Query*], [*Folder*], [*Stored ZIP*],
+        [1,000 rows per register in a time window], [30.6 s], [10.1 s],
+        [Window after the recording ends], [31.0 s], [0.15 s],
+        [Open and inspect all register ranges], [46 requests], [1 request])
+        .map(cell => text(10.5pt, cell)),
+    )
+  ])
+  #at(503pt, 370pt, block(width: 395pt, height: 127pt, fill: pale-blue, radius: 9pt, inset: 11pt)[
+    #text(14pt, weight: "bold", fill: heading-blue)[Example ZIP metadata]
+    #linebreak()
+    #text(12pt)[Archive version · #raw("{\"harp\": 1}", lang: "json")]
+    #linebreak()
+    #text(12pt)[Entry for #raw("Hobgoblin_37.bin")]
+    #text(11pt, raw("{\"stride\": 18, \"rows\": 30000,
+ \"tmin\": 0.0, \"tmax\": 29.999, \"monotonic\": true}", lang: "json", block: true))
+    #text(11pt, fill: heading-blue)[#link("https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT")[ZIP APPNOTE] · #link("https://github.com/harp-tech/protocol/issues/251")[Draft proposal]]
+  ])
+]
+
+#pagebreak()
+#slide[
+  #heading[Extended & variable length messages]
+
+  #at(63pt, 165pt, panel(835pt, 92pt, [
+    #label[Regular frame · Unchanged]
+    #v(6pt)
+    8-bit length · Up to 254 bytes of payload before optional timestamp overhead · 8-bit checksum
+  ], radius: 11pt))
+  #at(63pt, 274pt, panel(835pt, 106pt, [
+    #label[Extended frame · Opt in with the ExtendedLength flag]
+    #v(6pt)
+    32-bit length · Just under 4 GiB of payload after frame overhead · CRC-32
+  ], radius: 11pt))
+  #at(63pt, 398pt, text(17pt)[
+    - Larger messages for waveforms, file transfers, and image frames
+    - Variable-length messages for text payloads, such as JSON
+  ])
+  #at(63pt, 474pt, link("https://github.com/harp-tech/protocol/issues/218", text(14pt, fill: heading-blue)[Read the ExtendedLength proposal]))
 ]
