@@ -4,6 +4,8 @@ title:  Program
 permalink: /program/
 ---
 
+All times are in Lisbon time. Remote participants can follow the conference via Zoom and Discord, see [registration]({{ '/registration/' | relative_url }}) for the links.
+
 |             | Monday                       | Tuesday           | Wednesday              |
 |:-----------:|:----------------------------:|:-----------------:|:----------------------:|
 | 09:00-10:45 | [Present and Future of Bonsai](#present-and-future-of-bonsai) | [Machine Learning and Quantifying Behavior](#machine-learning-and-quantifying-behavior) | [Task Control and Reproducible Research Practices](#task-control-and-reproducible-research-practices) |
