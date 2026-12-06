@@ -1,4 +1,4 @@
-#set document(title: "Developing with Harp", author: ("Gonçalo Lopes", "Bruno Cruz"))
+#set document(title: "Developing with Harp", author: ("Artur Silva", "Bruno Cruz", "Gonçalo Lopes", "Shawn Olsen"))
 #set page(width: 960pt, height: 540pt, margin: 0pt)
 #set text(font: "Segoe UI", size: 16pt)
 #set par(leading: .45em)
@@ -34,7 +34,7 @@
   width: width, fill: terminal, radius: 3pt, inset: 9pt,
   {
     set raw(theme: "typst-assets/harp-code.tmTheme")
-    text(size: size, raw(snippet, lang: language, block: true))
+    text(size: size, fill: rgb("#E7F1FA"), raw(snippet, lang: language, block: true))
   },
 )
 #let cli-word(word) = {
@@ -76,14 +76,14 @@ var analog = await device.ReadAnalogDataAsync();"
 #let python-example = "from harp.serial import open_device
 from harp.device import hobgoblin
 
-with open_device(port=\"COM3\") as device:
+with open_device(hobgoblin, port=\"COM3\") as device:
     device.read(hobgoblin.AnalogData).payload"
 
-#let dataset-example = "from harp.data import open_dataset
+#let dataset-example = "from harp import data
 from harp.device import hobgoblin
 
-reader = open_dataset(
-    \"./Hobgoblin.harp\",
+reader = data.open_dataset(
+    \"./session.harp\",
     hobgoblin
 )
 
@@ -92,7 +92,44 @@ print(analog.head())"
 
 #slide[
   #at(63pt, 169pt, text(51pt, weight: "bold")[Developing with Harp])
-  #at(63pt, 249pt, text(22pt)[Gonçalo Lopes #linebreak() Bruno Cruz])
+  #at(63pt, 249pt, text(22pt)[Artur Silva #linebreak() Bruno Cruz #linebreak() Gonçalo Lopes #linebreak() Shawn Olsen])
+]
+
+#pagebreak()
+#let toc-part(number, title, items) = panel(262pt, 270pt, [
+  #text(12pt, weight: "semibold")[PART #number]
+  #v(6pt)
+  #text(21pt, weight: "bold", title)
+  #v(8pt)
+  #set text(14.5pt)
+  #set list(spacing: 8pt)
+  #items
+], radius: 26pt)
+#slide[
+  #heading[Outline]
+  #at(63pt, 118pt, panel(835pt, 80pt, [
+    #text(12pt, weight: "semibold")[PART 0]
+    #v(2pt)
+    #text(21pt, weight: "bold")[Intro to Harp]
+  ], radius: 26pt))
+  #at(63pt, 210pt, toc-part("1", "Building for Harp", [
+    - Harp.Toolkit
+    - Generating firmware, Python and C\# interfaces
+    - Verifying compliance
+    - Harp Regulator (GUI apps)
+    - Protocol & ecosystem v2
+    - Unified releases / CI-CD
+  ]))
+  #at(349.5pt, 210pt, toc-part("2", "Resources & documentation", [
+    - New website
+    - Device's documentation
+    - Generating documentation with AI
+  ]))
+  #at(636pt, 210pt, toc-part("3", "Harp sneak peek", [
+    - Harp Toolkit Web
+    - Packaged file format
+    - Extended messages
+  ]))
 ]
 
 #pagebreak()
@@ -152,6 +189,84 @@ print(analog.head())"
   if index > 0 { pagebreak() }
   schema-slide(stage)
 }
+
+#pagebreak()
+#let py-card(name, description, size, snippet, extra: none) = panel(262pt, 375pt, [
+  #text(21pt, weight: "bold", name)
+  #v(6pt)
+  #text(13pt, description)
+  #v(8pt)
+  #code-panel(230pt, size, "python", snippet)
+  #extra
+], radius: 26pt)
+// Mock of `df.head(5)` for Hobgoblin AnalogData (address 37, U16 x3, 12-bit ADC).
+#let analog-head = block(width: 230pt, fill: paper, radius: 3pt, inset: 6pt, {
+  set text(7pt, font: "DejaVu Sans Mono")
+  table(
+    columns: (auto, 1fr, 1fr, 1fr),
+    stroke: none,
+    inset: (x: 1pt, y: 1.5pt),
+    column-gutter: 5pt,
+    align: (left, right, right, right),
+    table.header([*Time*], [*analog_input0*], [*analog_input1*], [*analog_input2*]),
+    table.hline(stroke: .5pt + heading-blue),
+    ..("1024.000992", "2051", "1210", "387",
+       "1024.001992", "2049", "1214", "390",
+       "1024.002992", "2054", "1209", "385",
+       "1024.003992", "2050", "1212", "388",
+       "1024.004992", "2052", "1211", "391").map(c => [#c]),
+  )
+})
+#slide[
+  #heading[The generated Python interface]
+  // Simplified from the generated harp.device.hobgoblin module (Field converters and ClassVar hints omitted).
+  #at(63pt, 118pt, py-card("Register models", [
+    Every register in #cli-word("device.yml") becomes a typed class in a device module.
+  ], 9pt, "class AnalogDataPayload(
+    StructPayload[np.uint16],
+    length=3,
+):
+    analog_input0: np.uint16
+    analog_input1: np.uint16
+    analog_input2: np.uint16
+
+class AnalogData(
+    RegisterBase[AnalogDataPayload]
+):
+    address = 37
+    payload_type = PayloadType.U16
+    payload_class = AnalogDataPayload"))
+  #at(349.5pt, 118pt, py-card("Talk with devices", [
+    Open the device by its module, then read and write registers.
+  ], 9pt, "from harp.serial import open_device
+from harp.device import hobgoblin
+
+with open_device(
+    hobgoblin, port=\"COM3\"
+) as device:
+    # read a register
+    data = device.read(
+        hobgoblin.AnalogData
+    ).payload
+
+    # write a register
+    device.write(
+        hobgoblin.DigitalOutputSet,
+        hobgoblin.DigitalOutputs.GP15,
+    )"))
+  #at(636pt, 118pt, py-card("Read recordings", [
+    Load recorded registers straight into pandas.
+  ], 9pt, "from harp import data
+from harp.device import hobgoblin
+
+reader = data.open_dataset(
+    \"session.harp\", hobgoblin
+)
+df = reader.read(
+    hobgoblin.AnalogData
+)
+df.head(5)", extra: [#v(6pt) #analog-head]))
+]
 
 #pagebreak()
 #slide[
